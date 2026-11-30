@@ -8,8 +8,18 @@ import { VYC_STATUSES } from '../types/vyc.types.js';
 import { isAddress, isHexHash, isValidCrop, isValidExpectedYield, isValidRegion } from '../utils/validators.js';
 
 function isAuthorized(request: FastifyRequest): boolean {
-  if (!appConfig.adminApiToken) return false;
-  return request.headers['x-admin-token'] === appConfig.adminApiToken;
+  const expectedToken = appConfig.adminApiToken;
+  const providedToken = request.headers['x-admin-token'];
+
+  if (!expectedToken || expectedToken.length === 0) return false;
+  if (!providedToken || typeof providedToken !== 'string' || providedToken.length === 0) return false;
+  if (providedToken.length !== expectedToken.length) return false;
+
+  let result = 0;
+  for (let i = 0; i < expectedToken.length; i++) {
+    result |= expectedToken.charCodeAt(i) ^ providedToken.charCodeAt(i);
+  }
+  return result === 0;
 }
 
 function unauthorised(reply: FastifyReply) {
